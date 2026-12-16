@@ -1,17 +1,42 @@
 {
+  "id": "/",
   "name": "حساب ذهني مع محمود",
   "short_name": "حساب ذهني",
+  "description": "لعبة الحساب الذهني لمحمود — تكوين العشرة، الإبدال، الأقواس، فصل الأعداد.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
   "background_color": "#eaf4ff",
   "theme_color": "#2f7cf6",
-  "description": "لعبة الحساب الذهني لمحمود — تكوين العشرة، الإبدال، الأقواس، فصل الأعداد.",
+  "categories": [
+    "education",
+    "kids"
+  ],
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -167,11 +167,18 @@ function homeScreen() {
   const s = screen('<h1 class="title">يا هلا يا محمود! 👋</h1>' +
     '<h2 class="sub">الحساب الذهني — طرق بتخلي الحساب لعب</h2>' +
     '<div class="stat"><span>نجومك</span><b>⭐ ' + ar(state.stars) + '</b></div>' +
-    '<div class="grid">' + cards + '</div>');
+    '<div class="grid">' + cards + '</div>' +
+    '<div class="install-card hidden" id="installCard">' +
+    '<div class="ic-emo">📲</div>' +
+    '<div class="ic-txt"><b>ثبّت اللعبة على شاشتك</b><span id="installHint">دوس وهتلاقي اللعبة على شاشتك</span></div>' +
+    '<button class="ic-btn" data-install>تثبيت</button>' +
+    '</div>');
   s.addEventListener('click', e => {
+    if (e.target.closest('[data-install]')) { Install.start(); return; }
     const b = e.target.closest('[data-mod]'); if (!b) return;
     openModule(b.dataset.mod);
   });
+  Install.refresh();
 }
 function openModule(id) {
   if (id === 'make10') return startMake10();
@@ -713,11 +720,89 @@ function startProgress() {
 }
 
 /* ============================================================
+   INSTALL (PWA)
+   ============================================================ */
+const Install = {
+  deferred: null,
+  get standalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  },
+  get ios() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  },
+  get dismissed() { try { return localStorage.getItem('mhm_install_dismissed') === '1'; } catch (e) { return false; } },
+  dismiss() { try { localStorage.setItem('mhm_install_dismissed', '1'); } catch (e) {} },
+  init() {
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      Install.deferred = e;
+      Install.refresh();
+    });
+    window.addEventListener('appinstalled', () => {
+      Install.deferred = null;
+      Install.dismiss();
+      toast('اتثبتت اللعبة على جهازك 🎉');
+      Install.refresh();
+    });
+    const btn = $('#installBtn');
+    if (btn) btn.addEventListener('click', () => Install.start());
+    window.addEventListener('load', () => Install.refresh());
+  },
+  refresh() {
+    const btn = $('#installBtn');
+    if (btn) btn.classList.toggle('hidden', Install.standalone);
+    const card = document.getElementById('installCard');
+    if (card) card.classList.toggle('hidden', Install.standalone || Install.dismissed);
+    const hint = document.getElementById('installHint');
+    if (hint) hint.textContent = Install.deferred ? 'دوس وهتلاقي اللعبة على شاشتك' : (Install.ios ? 'سفاري: مشاركة ← إضافة إلى الشاشة الرئيسية' : 'من قائمة المتصفح: تثبيت التطبيق');
+    const label = document.getElementById('installBtnLabel');
+    if (label) label.textContent = Install.deferred ? 'ثبّت الآن' : 'إزاي أثبّت';
+  },
+  async start() {
+    if (Install.standalone) { toast('اللعبة متثبتة على جهازك أصلاً 👍'); return; }
+    if (Install.deferred) {
+      const ev = Install.deferred;
+      Install.deferred = null;
+      try {
+        ev.prompt();
+        const choice = await ev.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          Install.dismiss();
+          toast('تمام! اللعبة هتظهر على شاشتك 🎉');
+          Install.refresh();
+          return;
+        }
+        toast('ماشي، لو غيرت رأيك الزر موجود');
+        Install.refresh();
+        return;
+      } catch (e) { /* fall through to instructions */ }
+    }
+    Install.instructions();
+  },
+  instructions() {
+    const box = document.getElementById('installSheet');
+    if (!box) return;
+    const ios = Install.ios;
+    box.innerHTML = '<div class="sheet-card">' +
+      '<div class="sheet-emo">' + (ios ? '🧭' : '📲') + '</div>' +
+      '<h3>ثبّت اللعبة على شاشتك</h3>' +
+      (ios
+        ? '<ol><li>دوس على زرار المشاركة <b>⤴︎</b> تحت في سفاري.</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>دوس <b>«إضافة»</b>.</li></ol>'
+        : '<ol><li>دوس على <b>⋮</b> فوق في المتصفح.</li><li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>أكّد <b>«تثبيت»</b>.</li></ol>') +
+      '<button class="sheet-ok" data-sheet-close>تمام</button></div>';
+    box.classList.remove('hidden');
+  },
+  closeSheet() { const b = document.getElementById('installSheet'); if (b) b.classList.add('hidden'); }
+};
+
+/* ============================================================
    BOOT
    ============================================================ */
 document.addEventListener('click', function (e) {
   const b = e.target.closest('[data-act="home"]');
   if (b) { homeScreen(); return; }
+  if (e.target.closest('[data-sheet-close]')) { Install.closeSheet(); return; }
   const sp = e.target.closest('[data-say]');
   if (sp) { say(sp.dataset.say); return; }
 });
@@ -732,20 +817,7 @@ function boot() {
       else { await navigator.clipboard.writeText(location.href); toast('اتنسخ اللينك ✂️'); }
     } catch (err) {}
   });
-  const installBtn = $('#installBtn');
-  if (installBtn && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) installBtn.classList.add('hidden');
-  let deferred = null;
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e;
-    if (installBtn) installBtn.classList.remove('hidden');
-  });
-  if (installBtn) installBtn.addEventListener('click', async function () {
-    if (!deferred) { toast('من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية»'); return; }
-    deferred.prompt();
-    try { await deferred.userChoice; } catch (err) {}
-    deferred = null; installBtn.classList.add('hidden');
-  });
-  window.addEventListener('appinstalled', function () { if (installBtn) installBtn.classList.add('hidden'); toast('اتثبّت التطبيق 🎉'); });
+  Install.init();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }

@@ -191,3 +191,18 @@ h2.sub{font-size:17px;margin:0 0 10px;color:var(--muted);font-weight:700}
 @media (max-width:360px){ .tiles.expr .tile{width:56px;height:56px;font-size:26px} .tiles.expr .tile.slot{width:38px;font-size:18px} }
 
 .done-chip{display:inline-block;background:#e7fff0;color:#0c6b32;font-weight:900;font-size:24px;border-radius:14px;padding:8px 18px;margin-top:10px;box-shadow:0 4px 0 #b9efcd}
+
+/* ---------- install card + sheet ---------- */
+.install-card{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#e9fff2,#f1f9ff);border:2px dashed #7ee0a5;border-radius:20px;padding:12px 14px;margin-top:14px;box-shadow:var(--shadow)}
+.ic-emo{font-size:28px}
+.ic-txt{flex:1;display:flex;flex-direction:column;gap:2px;text-align:right}
+.ic-txt b{font-size:16px}
+.ic-txt span{color:var(--muted);font-size:12.5px}
+.ic-btn{border:0;background:var(--green);color:#fff;font-family:inherit;font-weight:900;font-size:15px;padding:12px 16px;border-radius:14px;box-shadow:0 4px 0 #159647;cursor:pointer}
+.ic-btn:active{transform:translateY(2px)}
+.sheet{position:fixed;inset:0;background:rgba(10,25,45,.45);display:grid;place-items:center;z-index:70;padding:18px}
+.sheet-card{background:#fff;border-radius:22px;padding:18px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.sheet-emo{font-size:34px}
+.sheet-card h3{margin:6px 0 10px;font-size:19px}
+.sheet-card ol{text-align:right;font-size:15.5px;line-height:1.9;padding-inline-start:20px;margin:0 0 14px}
+.sheet-ok{border:0;background:var(--blue);color:#fff;font-family:inherit;font-weight:900;font-size:16px;padding:12px 26px;border-radius:14px;box-shadow:0 4px 0 #1f5fd0;cursor:pointer}
