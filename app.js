@@ -32,37 +32,21 @@ function markDone(id) { if (!state.done[id]) { state.done[id] = true; save(); } 
 function doneCount() { return MODULES.filter(m => m.id !== 'progress' && state.done[m.id]).length; }
 function totalModules() { return MODULES.filter(m => m.id !== 'progress').length; }
 
-/* ---------------- audio ---------------- */
-const Audio2 = {
-  manifest: {}, ready: false, cur: null, queue: [],
-  async init() {
-    try { this.manifest = await (await fetch('audio/manifest.json', {cache:'force-cache'})).json(); } catch (e) { this.manifest = {}; }
-    this.ready = true;
-  },
-  play(key) {
-    if (!this.manifest[key]) return false;
-    try { if (this.cur) this.cur.pause(); this.cur = new Audio('audio/' + this.manifest[key]); this.cur.play().catch(() => {}); return true; } catch (e) { return false; }
-  },
-  seq(keys) { this.queue = keys.slice(); this._next(); },
-  _next() {
-    const k = this.queue.shift();
-    if (!k) return;
-    if (!this.manifest[k]) { this._next(); return; }
-    try {
-      const a = new Audio('audio/' + this.manifest[k]);
-      a.onended = () => this._next();
-      a.onerror = () => this._next();
-      a.play().catch(() => this._next());
-    } catch (e) { this._next(); }
-  },
-  readProblem(parts) {
-    const keys = [];
-    parts.forEach((p, i) => { if (i) keys.push(p.op === '-' ? 'minus' : 'plus'); keys.push('n' + p.n); });
-    keys.push('equals'); keys.push('howmuch');
-    this.seq(keys);
+/* ---------------- صوت المديح بس (برافو / صح) ---------------- */
+const Praise = {
+  el: null, lastAt: 0,
+  play(kind) {
+    const file = kind === 'ten' ? 'audio/goodten.mp3' : 'audio/correct.mp3';
+    if (!Praise.el) { Praise.el = new Audio(); Praise.el.preload = 'auto'; Praise.el.volume = 0.9; }
+    const cur = Praise.el.src || '';
+    if (cur.indexOf(file) > -1 && !Praise.el.paused) return;   // نفس المقطع شغال، متكررش
+    if (Date.now() - Praise.lastAt < 500) return;              // إجابتين ورا بعض بسرعة
+    Praise.lastAt = Date.now();
+    if (cur.indexOf(file) === -1) Praise.el.src = file;
+    try { Praise.el.currentTime = 0; Praise.el.play().catch(() => {}); } catch (e) {}
   }
 };
-const say = key => Audio2.play(key);
+const say = key => { if (key === 'goodten') Praise.play('ten'); else if (key === 'correct') Praise.play('correct'); };
 
 /* ---------------- tiny UI helpers ---------------- */
 function h(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
@@ -143,7 +127,7 @@ function pairTask(host, numbers, target, onSolved, onWrong) {
         setTimeout(() => onSolved(a.v, c.v, sum), 520);
       } else {
         a.b.classList.add('shake'); c.b.classList.add('shake');
-        say('wrongpair');
+        
         if (onWrong) onWrong(sum);
         setTimeout(() => { a.b.classList.remove('shake', 'sel'); c.b.classList.remove('shake', 'sel'); }, 500);
       }
@@ -207,7 +191,7 @@ function finishScreen(title, nextId, nextLabel, extra) {
   s.addEventListener('click', e => {
     const b = e.target.closest('[data-mod]'); if (b) openModule(b.dataset.mod);
   });
-  say('finish');
+  
 }
 let currentModule = 'make10';
 
@@ -225,9 +209,7 @@ function startMake10() {
     const r = MAKE10[i];
     stage.innerHTML = '<div class="problem"><span class="num">' + ar(r.a) + '</span> + <span class="num">' + ar(r.b) + '</span> + <span class="num">' + ar(r.c) + '</span></div>' +
       '<div class="hint">👇 دوس على العددين اللي بيعملوا ١٠</div>' +
-      '<div class="center"><button class="speak-btn" data-say="maketen">🔊 اسمعني</button></div>' +
       '<div id="pairHost"></div><div id="step2"></div>';
-    Audio2.seq(['n' + r.a, 'plus', 'n' + r.b, 'plus', 'n' + r.c, 'maketen']);
     pairTask(stage.querySelector('#pairHost'), [r.a, r.b, r.c], 'ten', function (x, y) {
       say('goodten');
       const leftover = [r.a, r.b, r.c].filter(function (n) { return n !== x && n !== y; })[0];
@@ -235,13 +217,12 @@ function startMake10() {
       const step2 = stage.querySelector('#step2');
       step2.innerHTML = '<div class="problem" style="margin-top:10px">١٠ + ' + ar(leftover) + ' = ؟</div>' +
         '<div class="hint">زوّد العدد اللي فاضل على العشرة</div>';
-      Audio2.seq(['goodten', 'n10', 'plus', 'n' + leftover, 'howmuch']);
       step2.appendChild(keypad(function (v) {
         if (v === 10 + leftover) {
           say('correct'); addStars(1); i++; confetti(14);
           setTimeout(round, 500); return true;
         }
-        say('wrong'); showFeedback(step2, 'حاول تاني 💪', false); return false;
+         showFeedback(step2, 'حاول تاني 💪', false); return false;
       }));
     });
   }
@@ -266,9 +247,8 @@ function startSwap() {
       '<button class="tile slot" data-slot="0">؟</button><button class="tile slot" data-slot="1">؟</button>' +
       '</div><div class="tiles" id="pool">' +
       nums.map(function (n, k) { return '<button class="tile" data-pool="' + k + '">' + ar(n) + '</button>'; }).join('') +
-      '</div><div class="center"><button class="speak-btn" data-say="reorder">🔊 اسمعني</button></div>' +
       '<div id="step2"></div>';
-    say('reorder');
+    
     const slotsEl = stage.querySelector('#slots');
     stage.addEventListener('click', function (e) {
       const p = e.target.closest('[data-pool]');
@@ -300,15 +280,14 @@ function startSwap() {
     }
     function check() {
       const a = slots[0].n, b = slots[1].n;
-      if (a + b !== 10) { say('wrongpair'); reset(); return; }
+      if (a + b !== 10) {  reset(); return; }
       const rest = nums.filter(function (n) { return n !== a && n !== b; })[0];
       say('goodten');
       const step2 = stage.querySelector('#step2');
       step2.innerHTML = '<div class="problem" style="margin-top:12px">' + ar(a) + ' + ' + ar(b) + ' = ١٠، وبعدين ١٠ + ' + ar(rest) + ' = ؟</div>';
-      Audio2.seq(['n' + a, 'plus', 'n' + b, 'n10', 'plus', 'n' + rest, 'howmuch']);
       step2.appendChild(keypad(function (v) {
         if (v === 10 + rest) { say('correct'); addStars(1); i++; confetti(14); setTimeout(round, 500); return true; }
-        say('wrong'); showFeedback(step2, 'حاول تاني 💪', false); return false;
+         showFeedback(step2, 'حاول تاني 💪', false); return false;
       }));
     }
   }
@@ -334,9 +313,8 @@ function startParens() {
       '<button class="tile" disabled aria-label="العدد ' + ar(n[1]) + '">' + ar(n[1]) + '</button>' +
       '<button class="tile slot" data-gap="1" aria-label="حطّ الأقواس هنا">( )</button>' +
       '<button class="tile" disabled aria-label="العدد ' + ar(n[2]) + '">' + ar(n[2]) + '</button>' +
-      '</div><div class="center"><button class="speak-btn" data-say="parens">🔊 اسمعني</button></div>' +
       '<div id="step2"></div>';
-    say('parens');
+    
     const expr = stage.querySelector('#expr');
     expr.addEventListener('click', function (e) {
       const g = e.target.closest('[data-gap]'); if (!g) return;
@@ -350,13 +328,12 @@ function startParens() {
         const step2 = stage.querySelector('#step2');
         step2.innerHTML = '<div class="problem" style="margin-top:12px">' + outside + ' = ؟</div>' +
           '<div class="hint">' + ar(n[k]) + ' + ' + ar(n[k + 1]) + ' = ' + ar(sum) + '، وبعدين زوّد الباقي</div>';
-        Audio2.seq(['goodten', 'n' + n[k], 'plus', 'n' + n[k + 1], 'n' + sum, 'howmuch']);
         step2.appendChild(keypad(function (v) {
           if (v === total) { say('correct'); addStars(1); i++; confetti(14); setTimeout(round, 500); return true; }
-          say('wrong'); showFeedback(step2, 'حاول تاني 💪', false); return false;
+           showFeedback(step2, 'حاول تاني 💪', false); return false;
         }));
       } else {
-        say('wrongpair');
+        
         g.classList.add('shake');
         setTimeout(function () { g.classList.remove('shake'); }, 500);
       }
@@ -395,19 +372,17 @@ function startSplit(kind) {
     const op = isAdd ? '+' : '−';
     stage.innerHTML = '<div class="problem"><span class="num">' + ar(r.big) + '</span> ' + op + ' <span class="num">' + ar(r.small) + '</span></div>' +
       '<div class="hint">' + (isAdd ? 'نفكّك ' + ar(r.small) + ' لعددين: الأول يوصّلنا لعشرة كاملة' : 'نفكّك ' + ar(r.small) + ': الأول ينزّلنا لعشرة كاملة') + '</div>' +
-      '<div class="center"><button class="speak-btn" data-say="split">🔊 اسمعني</button></div>' +
       '<div id="s1"></div><div id="s2"></div><div id="s3"></div>';
-    say('split');
+    
     const s1 = stage.querySelector('#s1');
     s1.innerHTML = '<div class="problem" style="font-size:26px;margin-top:10px">كام محتاجين عشان ' + ar(r.big) + ' تبقى ' + ar(roundBig) + '؟</div>';
-    Audio2.seq(['n' + r.big, isAdd ? 'plus' : 'minus', 'howmuch']);
     s1.appendChild(keypad(function (v) {
-      if (v !== need) { say('wrong'); showFeedback(s1, 'حاول تاني 💪', false); return false; }
+      if (v !== need) {  showFeedback(s1, 'حاول تاني 💪', false); return false; }
       say('correct'); addStars(1);
       const s2 = stage.querySelector('#s2');
       s2.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">تمام! وكام فاضل من ' + ar(r.small) + '؟</div>';
       s2.appendChild(keypad(function (v2) {
-        if (v2 !== rest) { say('wrong'); showFeedback(s2, 'حاول تاني 💪', false); return false; }
+        if (v2 !== rest) {  showFeedback(s2, 'حاول تاني 💪', false); return false; }
         say('correct'); addStars(1);
         const s3 = stage.querySelector('#s3');
         const line = isAdd
@@ -415,7 +390,7 @@ function startSplit(kind) {
           : ar(r.big) + ' − ' + ar(need) + ' = ' + ar(roundBig) + '، وبعدين ' + ar(roundBig) + ' − ' + ar(rest) + ' = ؟';
         s3.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + line + '</div>';
         s3.appendChild(keypad(function (v3) {
-          if (v3 !== total) { say('wrong'); showFeedback(s3, 'حاول تاني 💪', false); return false; }
+          if (v3 !== total) {  showFeedback(s3, 'حاول تاني 💪', false); return false; }
           say('correct'); addStars(1); i++; confetti(16);
           setTimeout(round, 600); return true;
         }));
@@ -432,23 +407,22 @@ function startSplit(kind) {
     const total = r.big + r.small;
     stage.innerHTML = '<div class="problem"><span class="num">' + ar(r.big) + '</span> + <span class="num">' + ar(r.small) + '</span></div>' +
       '<div class="hint">دلوقتي نفكّك العدد الكبير ' + ar(r.big) + '</div>' +
-      '<div class="center"><button class="speak-btn" data-say="splitbig">🔊 اسمعني</button></div>' +
       '<div id="b1"></div><div id="b2"></div><div id="b3"></div>';
-    say('splitbig');
+    
     const b1 = stage.querySelector('#b1');
     b1.innerHTML = '<div class="problem" style="font-size:26px;margin-top:10px">' + ar(r.big) + ' = ' + ar(tens) + ' + ⬜</div>';
     b1.appendChild(keypad(function (v) {
-      if (v !== ones) { say('wrong'); showFeedback(b1, 'حاول تاني 💪', false); return false; }
+      if (v !== ones) {  showFeedback(b1, 'حاول تاني 💪', false); return false; }
       say('correct'); addStars(1);
       const b2 = stage.querySelector('#b2');
       b2.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + ar(ones) + ' + ' + ar(r.small) + ' = ؟</div>';
       b2.appendChild(keypad(function (v2) {
-        if (v2 !== inner) { say('wrong'); showFeedback(b2, 'حاول تاني 💪', false); return false; }
+        if (v2 !== inner) {  showFeedback(b2, 'حاول تاني 💪', false); return false; }
         say('correct'); addStars(1);
         const b3 = stage.querySelector('#b3');
         b3.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + ar(tens) + ' + ' + ar(inner) + ' = ؟</div>';
         b3.appendChild(keypad(function (v3) {
-          if (v3 !== total) { say('wrong'); showFeedback(b3, 'حاول تاني 💪', false); return false; }
+          if (v3 !== total) {  showFeedback(b3, 'حاول تاني 💪', false); return false; }
           say('correct'); addStars(1); i++; confetti(16);
           setTimeout(round, 600); return true;
         }));
@@ -514,7 +488,7 @@ function startExercises() {
         selL = null; matched++; say('correct'); addStars(1);
         if (matched === MATCH_PAIRS.length) { confetti(20); setTimeout(next, 700); }
       } else {
-        say('wrongpair'); b.classList.add('shake');
+         b.classList.add('shake');
         const tmp = selL; tmp.classList.remove('sel'); selL = null;
         setTimeout(function () { b.classList.remove('shake'); }, 500);
       }
@@ -530,7 +504,7 @@ function startExercises() {
       const kk = stage.querySelector('#k');
       kk.appendChild(keypad(function (v) {
         if (v === f.ans) { say('correct'); addStars(1); k++; confetti(10); setTimeout(one, 500); return true; }
-        say('wrong'); showFeedback(kk, 'حاول تاني 💪', false); return false;
+         showFeedback(kk, 'حاول تاني 💪', false); return false;
       }));
     }
     one();
@@ -545,7 +519,7 @@ function startExercises() {
       const kk = stage.querySelector('#k');
       kk.appendChild(keypad(function (v) {
         if (v === f.ans) { say('correct'); addStars(1); k++; confetti(10); setTimeout(one, 500); return true; }
-        say('wrong'); showFeedback(kk, 'حاول تاني 💪', false); return false;
+         showFeedback(kk, 'حاول تاني 💪', false); return false;
       }));
     }
     one();
@@ -568,7 +542,7 @@ function startExercises() {
           fb.innerHTML = '<div class="feedback good">أيوه! ' + it.why + '</div>';
           setTimeout(one, 1500);
         } else {
-          say('wrong'); b.classList.add('shake');
+           b.classList.add('shake');
           setTimeout(function () { b.classList.remove('shake'); }, 450);
         }
       });
@@ -597,20 +571,18 @@ function startWord() {
     if (i >= STORIES.length) return finishScreen('حليت كل المسائل!', 'challenge', 'التالي: التحدي');
     const st = STORIES[i];
     stage.innerHTML = '<div class="story"><span class="emoji">' + st.emo + '</span>' + st.text + '</div>' +
-      '<div class="center" style="margin-top:12px"><button class="speak-btn" data-say="' + st.key + '">🔊 اقرأ لي المسألة</button></div>' +
       '<div class="hint" style="margin-top:12px">دوس على العددين اللي يعملوا عشرة أو عشرين</div>' +
       '<div id="ph"></div><div id="st2"></div>';
-    say(st.key);
+    
     pairTask(stage.querySelector('#ph'), st.nums, 'mult', function (x, y, sum) {
       say('goodten');
       const rest = st.nums.filter(function (n) { return n !== x && n !== y; })[0];
       const total = st.nums.reduce(function (a, b) { return a + b; }, 0);
       stage.querySelector('#ph').innerHTML = '<div class="problem">' + ar(x) + ' + ' + ar(y) + ' = ' + ar(sum) + '، وبعدين ' + ar(sum) + ' + ' + ar(rest) + ' = ؟</div>';
       const st2 = stage.querySelector('#st2');
-      Audio2.seq(['n' + sum, 'plus', 'n' + rest, 'howmuch']);
       st2.appendChild(keypad(function (v) {
         if (v === total) { say('correct'); addStars(1); i++; confetti(16); setTimeout(round, 600); return true; }
-        say('wrong'); showFeedback(st2, 'حاول تاني 💪', false); return false;
+         showFeedback(st2, 'حاول تاني 💪', false); return false;
       }));
     });
   }
@@ -667,7 +639,7 @@ function startChallenge() {
       const sc = s.querySelector('#scoreChip'); if (sc) sc.textContent = 'النقط: ' + ar(score);
       setTimeout(nextQ, 260);
     } else {
-      b.classList.add('bad'); say('wrong');
+      b.classList.add('bad'); 
       Array.from(stage.querySelectorAll('.opt')).forEach(function (o) { if (parseInt(o.dataset.v, 10) === q.ans) o.classList.add('good'); });
       setTimeout(nextQ, 700);
     }
@@ -679,7 +651,7 @@ function startChallenge() {
     state.best = best; state.plays = (state.plays || 0) + 1;
     if (score >= 5) markDone('challenge');
     save();
-    say('timesup');
+    
     const stars3 = score >= 12 ? '⭐⭐⭐' : score >= 7 ? '⭐⭐' : '⭐';
     const s2 = screen('<div style="text-align:center;padding:16px 6px"><div style="font-size:60px">' + (score >= 7 ? '🎉' : '💪') + '</div>' +
       '<h1 class="title">الوقت خلص!</h1><div class="stars-row">' + stars3 + '</div>' +
@@ -690,7 +662,7 @@ function startChallenge() {
     if (score >= 7) confetti(40);
   }
   timer = setInterval(tick, 1000);
-  say('timer');
+  
   nextQ();
 }
 
@@ -803,8 +775,6 @@ document.addEventListener('click', function (e) {
   const b = e.target.closest('[data-act="home"]');
   if (b) { homeScreen(); return; }
   if (e.target.closest('[data-sheet-close]')) { Install.closeSheet(); return; }
-  const sp = e.target.closest('[data-say]');
-  if (sp) { say(sp.dataset.say); return; }
 });
 function boot() {
   paintStars();
@@ -821,6 +791,5 @@ function boot() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
-  Audio2.init();
 }
 boot();
