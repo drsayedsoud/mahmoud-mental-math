@@ -361,7 +361,7 @@ function startParens() {
 /* ============================================================
    4) فصل الأعداد (جمع وطرح)
    ============================================================ */
-const SPLIT_ADD = [{big:48,small:7},{big:36,small:8},{big:27,small:5},{big:58,small:6},{big:45,small:9}];
+const SPLIT_ADD = [{big:48,small:7},{big:36,small:8},{big:24,small:8,mode:'big'},{big:27,small:5},{big:37,small:5,mode:'big'},{big:58,small:6},{big:45,small:9}];
 const SPLIT_SUB = [{big:52,small:7},{big:63,small:8},{big:41,small:6},{big:75,small:9},{big:84,small:7}];
 function startSplit(kind) {
   const isAdd = kind === 'add';
@@ -377,6 +377,7 @@ function startSplit(kind) {
         isAdd ? 'splitsub' : 'exercises', isAdd ? 'التالي: فكّك في الطرح' : 'التالي: تمارين الدرس');
     }
     const r = data[i];
+    if (isAdd && r.mode === 'big') return bigRound(r);
     const need = isAdd ? (10 - (r.big % 10)) % 10 : (r.big % 10);
     const rest = r.small - need;
     const roundBig = isAdd ? r.big + need : r.big - need;
@@ -405,6 +406,38 @@ function startSplit(kind) {
         s3.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + line + '</div>';
         s3.appendChild(keypad(function (v3) {
           if (v3 !== total) { say('wrong'); showFeedback(s3, 'حاول تاني 💪', false); return false; }
+          say('correct'); addStars(1); i++; confetti(16);
+          setTimeout(round, 600); return true;
+        }));
+        return true;
+      }));
+      return true;
+    }));
+  }
+  function bigRound(r) {
+    const tens = Math.floor(r.big / 10) * 10;
+    const ones = r.big % 10;
+    const inner = ones + r.small;
+    const total = r.big + r.small;
+    stage.innerHTML = '<div class="problem"><span class="num">' + ar(r.big) + '</span> + <span class="num">' + ar(r.small) + '</span></div>' +
+      '<div class="hint">دلوقتي نفكّك العدد الكبير ' + ar(r.big) + '</div>' +
+      '<div class="center"><button class="speak-btn" data-say="splitbig">🔊 اسمعني</button></div>' +
+      '<div id="b1"></div><div id="b2"></div><div id="b3"></div>';
+    say('splitbig');
+    const b1 = stage.querySelector('#b1');
+    b1.innerHTML = '<div class="problem" style="font-size:26px;margin-top:10px">' + ar(r.big) + ' = ' + ar(tens) + ' + ⬜</div>';
+    b1.appendChild(keypad(function (v) {
+      if (v !== ones) { say('wrong'); showFeedback(b1, 'حاول تاني 💪', false); return false; }
+      say('correct'); addStars(1);
+      const b2 = stage.querySelector('#b2');
+      b2.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + ar(ones) + ' + ' + ar(r.small) + ' = ؟</div>';
+      b2.appendChild(keypad(function (v2) {
+        if (v2 !== inner) { say('wrong'); showFeedback(b2, 'حاول تاني 💪', false); return false; }
+        say('correct'); addStars(1);
+        const b3 = stage.querySelector('#b3');
+        b3.innerHTML = '<div class="problem" style="font-size:26px;margin-top:14px">' + ar(tens) + ' + ' + ar(inner) + ' = ؟</div>';
+        b3.appendChild(keypad(function (v3) {
+          if (v3 !== total) { say('wrong'); showFeedback(b3, 'حاول تاني 💪', false); return false; }
           say('correct'); addStars(1); i++; confetti(16);
           setTimeout(round, 600); return true;
         }));

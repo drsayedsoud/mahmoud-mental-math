@@ -1,4 +1,4 @@
-const CACHE = 'mhm-math-v2';
+const CACHE = 'mhm-math-v3';
 const CORE = ['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
