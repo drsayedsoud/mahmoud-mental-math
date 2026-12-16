@@ -723,13 +723,14 @@ function boot() {
     } catch (err) {}
   });
   const installBtn = $('#installBtn');
+  if (installBtn && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) installBtn.classList.add('hidden');
   let deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
     if (installBtn) installBtn.classList.remove('hidden');
   });
   if (installBtn) installBtn.addEventListener('click', async function () {
-    if (!deferred) { toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية'); return; }
+    if (!deferred) { toast('من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية»'); return; }
     deferred.prompt();
     try { await deferred.userChoice; } catch (err) {}
     deferred = null; installBtn.classList.add('hidden');
