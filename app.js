@@ -371,6 +371,8 @@ function startSplit(kind) {
   const s = screen(header(isAdd ? 'فكّك في الجمع' : 'فكّك في الطرح',
     isAdd ? 'فكّك العدد الصغير عشان نكمّل للعشرة' : 'فكّك العدد الصغير عشان ننزل لعشرة كاملة') + '<div class="stage" id="stage"></div>');
   const stage = s.querySelector('#stage');
+  const subEl = s.querySelector('h2.sub');
+  function setSub(txt) { if (subEl) subEl.textContent = txt; }
   function round() {
     if (i >= data.length) {
       return finishScreen(isAdd ? 'عرفت تفكّك في الجمع!' : 'عرفت تفكّك في الطرح!',
@@ -378,6 +380,7 @@ function startSplit(kind) {
     }
     const r = data[i];
     if (isAdd && r.mode === 'big') return bigRound(r);
+    setSub(isAdd ? 'فكّك العدد الصغير عشان نكمّل للعشرة' : 'فكّك العدد الصغير عشان ننزل لعشرة كاملة');
     const need = isAdd ? (10 - (r.big % 10)) % 10 : (r.big % 10);
     const rest = r.small - need;
     const roundBig = isAdd ? r.big + need : r.big - need;
@@ -415,6 +418,7 @@ function startSplit(kind) {
     }));
   }
   function bigRound(r) {
+    setSub('فكّك العدد الكبير لعشرات وآحاد');
     const tens = Math.floor(r.big / 10) * 10;
     const ones = r.big % 10;
     const inner = ones + r.small;
@@ -470,6 +474,8 @@ function startExercises() {
   currentModule = 'exercises';
   const s = screen(header('تمارين الدرس', 'صل • أكمل • أعداد ناقصة • اكتشف الخطأ') + '<div class="stage" id="stage"></div>');
   const stage = s.querySelector('#stage');
+  const subEl = s.querySelector('h2.sub');
+  function setSub(txt) { if (subEl) subEl.textContent = txt; }
   let stageIdx = 0;
   function next() {
     stageIdx++;
@@ -480,6 +486,7 @@ function startExercises() {
     return finishScreen('خلصت كل التمارين!', 'word', 'التالي: مسائل حياتية');
   }
   function matchGame() {
+    setSub('صل كل عملية بالعملية اللي تساويها');
     const right = shuffle(MATCH_PAIRS.map(function (p, k) { return {t: p[1], k: k}; }));
     stage.innerHTML = '<div class="hint">صل كل عملية بالعملية اللي تساويها</div><div class="match"><div class="col" id="left">' +
       MATCH_PAIRS.map(function (p, k) { return '<button class="match-item" data-side="l" data-k="' + k + '">' + p[0] + '</button>'; }).join('') +
@@ -507,6 +514,7 @@ function startExercises() {
     });
   }
   function fillGame() {
+    setSub('أكمل العدد الناقص');
     let k = 0;
     function one() {
       if (k >= FILLS.length) return next();
@@ -521,6 +529,7 @@ function startExercises() {
     one();
   }
   function missingGame() {
+    setSub('الأعداد الناقصة — نفس الأعداد والأقواس بتتحرك');
     let k = 0;
     function one() {
       if (k >= MISSING.length) return next();
@@ -535,6 +544,7 @@ function startExercises() {
     one();
   }
   function errorGame() {
+    setSub('اكتشف الخطأ في الحل');
     let k = 0;
     function one() {
       if (k >= ERRORS.length) return next();
